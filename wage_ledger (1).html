@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Wage Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-soft:#333F4E;
+    --paper:#F6F4EF;
+    --paper-raised:#FFFFFF;
+    --rule:#DEDACD;
+    --owed:#A6641D;
+    --owed-bg:#F5E7D3;
+    --received:#2E6E5E;
+    --received-bg:#DEEBE6;
+    --nopay:#93382B;
+    --nopay-bg:#F3DFDA;
+    --muted:#6E7686;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:48px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px;}
+
+  header.top{
+    background:var(--ink);
+    color:var(--paper);
+    padding:28px 16px 22px;
+    border-bottom:4px solid var(--owed);
+  }
+  header.top .wrap{padding:0;}
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:#9BA6B5;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Source Serif 4',Georgia,serif;
+    font-weight:600;
+    font-size:28px;
+    margin:0 0 4px;
+    letter-spacing:-.01em;
+  }
+  .parties{
+    font-size:13.5px;
+    color:#C7CEDA;
+    margin:0;
+  }
+
+  .rate-strip{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:10px;
+    padding:10px 14px;
+    margin-top:16px;
+    font-size:13px;
+  }
+  .rate-strip .r-left{color:var(--muted);}
+  .rate-strip .r-val{font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:600;}
+  .rate-strip button{
+    border:none;background:none;color:var(--owed);
+    font-family:'Inter';font-weight:600;font-size:12.5px;
+    cursor:pointer;padding:4px 8px;
+  }
+
+  section{margin-top:22px;}
+  .section-label{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 10px;
+  }
+
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-card{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:12px;
+    padding:14px 14px 12px;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat-card.owed{border-color:#E7CBA3;}
+  .stat-card.received{border-color:#BFDCD2;}
+  .stat-label{font-size:12px;color:var(--muted);margin:0 0 6px;}
+  .stat-amt{font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;margin:0;}
+  .stat-amt.owed{color:var(--owed);}
+  .stat-amt.received{color:var(--received);}
+  .stat-gbp{font-size:12px;color:var(--muted);margin-top:3px;}
+
+  .stamp{
+    position:absolute;
+    top:10px;right:10px;
+    border:2px solid var(--owed);
+    color:var(--owed);
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.08em;
+    padding:2px 6px;
+    border-radius:4px;
+    transform:rotate(-7deg);
+    opacity:.75;
+  }
+
+  .strip-stats{display:flex;gap:10px;margin-top:10px;}
+  .strip-card{
+    flex:1;
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:10px;
+    padding:10px 12px;
+    text-align:center;
+  }
+  .strip-num{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:600;}
+  .strip-num.nopay{color:var(--nopay);}
+  .strip-num.under{color:var(--owed);}
+  .strip-label{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .add-card{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:12px;
+    padding:16px;
+  }
+  .field-row{display:flex;gap:10px;margin-bottom:10px;}
+  .field{flex:1;display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:11.5px;color:var(--muted);}
+  .field input{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:15px;
+    padding:9px 10px;
+    border:1px solid var(--rule);
+    border-radius:8px;
+    background:var(--paper);
+    color:var(--ink);
+    width:100%;
+  }
+  .field input:focus{outline:2px solid var(--ink-soft);outline-offset:1px;}
+  .add-btn{
+    width:100%;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:8px;
+    padding:11px;
+    font-family:'Inter';
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+    margin-top:2px;
+  }
+  .add-btn:active{opacity:.85;}
+  .shortfall-preview{
+    font-size:12.5px;color:var(--muted);margin:0 0 10px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .ledger{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:12px;
+    overflow:hidden;
+  }
+  .ledger-row{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr 28px;
+    gap:6px;
+    padding:11px 12px;
+    border-bottom:1px solid var(--rule);
+    align-items:center;
+    font-size:13px;
+  }
+  .ledger-row:last-child{border-bottom:none;}
+  .ledger-row.hd{
+    background:var(--ink);
+    color:#B9C2CF;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    padding:9px 12px;
+  }
+  .ledger-row .date{font-family:'Inter';font-weight:500;}
+  .ledger-row .num{font-family:'IBM Plex Mono',monospace;text-align:right;}
+  .ledger-row .num.owe{color:var(--owed);font-weight:600;}
+  .ledger-row .num.zero-pay{color:var(--nopay);}
+  .del-btn{
+    background:none;border:none;color:var(--muted);
+    font-size:15px;cursor:pointer;padding:2px;
+    text-align:center;
+  }
+  .empty{padding:24px;text-align:center;color:var(--muted);font-size:13.5px;}
+
+  .export-card{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:12px;
+    padding:16px;
+  }
+  .export-card p{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 12px;}
+  .export-btn{
+    display:block;width:100%;text-align:center;
+    background:var(--received);
+    color:#fff;border:none;border-radius:8px;
+    padding:11px;font-weight:600;font-size:14.5px;
+    cursor:pointer;margin-bottom:8px;
+    font-family:'Inter';
+  }
+  .export-btn.secondary{
+    background:none;border:1px solid var(--rule);color:var(--ink);
+  }
+
+  footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--muted);}
+
+  .lock-card{
+    background:var(--paper-raised);
+    border:1px dashed var(--rule);
+    border-radius:12px;
+    padding:22px 18px;
+    text-align:center;
+  }
+  .lock-card .lock-icon{font-size:22px;margin-bottom:8px;}
+  .lock-card p{font-size:12.5px;color:var(--muted);margin:0 0 14px;line-height:1.5;}
+  .unlock-btn{
+    background:var(--ink);color:var(--paper);border:none;border-radius:8px;
+    padding:10px 20px;font-weight:600;font-size:13.5px;cursor:pointer;font-family:'Inter';
+  }
+  .unlocked-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--received-bg);border:1px solid #BFDCD2;
+    border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:12.5px;color:var(--received);
+  }
+  .unlocked-bar button{
+    background:none;border:none;color:var(--received);font-weight:600;
+    font-family:'Inter';font-size:12px;cursor:pointer;text-decoration:underline;
+  }
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(27,36,48,.55);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;padding:20px;
+  }
+  .modal-box{
+    background:var(--paper-raised);border-radius:14px;padding:22px;
+    max-width:300px;width:100%;text-align:center;
+    box-shadow:0 12px 30px rgba(0,0,0,.2);
+  }
+  .modal-box .lock-icon{font-size:20px;margin-bottom:8px;}
+  .modal-box h3{font-family:'Source Serif 4',Georgia,serif;margin:0 0 6px;font-size:18px;}
+  .modal-box p{font-size:12px;color:var(--muted);margin:0 0 14px;}
+  .modal-box input{
+    width:100%;padding:10px;border:1px solid var(--rule);border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;font-size:15px;margin-bottom:8px;
+    text-align:center;background:var(--paper);color:var(--ink);
+  }
+  .modal-error{color:var(--nopay);font-size:11.5px;margin:0 0 10px;min-height:14px;}
+  .modal-btns{display:flex;gap:8px;}
+  .modal-btns button{
+    flex:1;padding:10px;border-radius:8px;border:none;font-weight:600;
+    cursor:pointer;font-family:'Inter';font-size:13.5px;
+  }
+  .modal-btns .confirm{background:var(--ink);color:var(--paper);}
+  .modal-btns .cancel{background:none;border:1px solid var(--rule);color:var(--ink);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Wage Ledger</p>
+    <h1>Salary Tracker</h1>
+    <p class="parties">Kevin Brittain → Ericamae &nbsp;·&nbsp; weekly pay owed vs. received</p>
+    <div class="rate-strip">
+      <span class="r-left">₦1 = <span class="r-val" id="rateVal">…</span></span>
+      <span class="r-left" id="rateAge">loading…</span>
+      <button id="refreshRateBtn">Refresh</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <p class="section-label">Running totals</p>
+    <div class="stats-grid">
+      <div class="stat-card owed">
+        <span class="stamp">UNPAID</span>
+        <p class="stat-label">Not received</p>
+        <p class="stat-amt owed" id="totalOwedNGN">₦0</p>
+        <p class="stat-gbp" id="totalOwedGBP">£0.00</p>
+      </div>
+      <div class="stat-card received">
+        <p class="stat-label">Received so far</p>
+        <p class="stat-amt received" id="totalReceivedNGN">₦0</p>
+        <p class="stat-gbp" id="totalReceivedGBP">£0.00</p>
+      </div>
+    </div>
+    <div class="stat-card" style="margin-top:10px;">
+      <p class="stat-label">Should have received in total</p>
+      <p class="stat-amt" id="totalDueNGN" style="color:var(--ink);">₦0</p>
+      <p class="stat-gbp" id="totalDueGBP">£0.00</p>
+    </div>
+    <div class="strip-stats">
+      <div class="strip-card">
+        <div class="strip-num nopay" id="weeksNoPay">0</div>
+        <div class="strip-label">weeks with<br>no payment</div>
+      </div>
+      <div class="strip-card">
+        <div class="strip-num under" id="weeksUnderpaid">0</div>
+        <div class="strip-label">weeks<br>underpaid</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="section-label">Add / edit a week</p>
+
+    <div class="lock-card" id="lockCard">
+      <div class="lock-icon">🔒</div>
+      <p>Anyone can view this ledger. Adding, editing, or removing a week needs the password.</p>
+      <button class="unlock-btn" id="unlockBtn">Unlock editing</button>
+    </div>
+
+    <div class="add-card" id="addCard" style="display:none;">
+      <div class="unlocked-bar">
+        <span>🔓 Editing unlocked</span>
+        <button id="lockAgainBtn">Lock again</button>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="inDate">Week ending</label>
+          <input type="date" id="inDate">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="inPay">Salary due (₦)</label>
+          <input type="number" id="inPay" placeholder="18000" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="inReceived">Received (₦)</label>
+          <input type="number" id="inReceived" placeholder="0" inputmode="decimal">
+        </div>
+      </div>
+      <p class="shortfall-preview" id="shortfallPreview">Shortfall will show here</p>
+      <button class="add-btn" id="addBtn">Add week to ledger</button>
+    </div>
+  </section>
+
+  <section>
+    <p class="section-label">Ledger &nbsp;<span id="rowCount" style="color:var(--muted);text-transform:none;letter-spacing:0;">(0 weeks)</span></p>
+    <div class="ledger" id="ledgerBody">
+      <div class="ledger-row hd">
+        <span>Week</span><span style="text-align:right;">Due</span><span style="text-align:right;">Owed</span><span></span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="section-label">Take it elsewhere</p>
+    <div class="export-card">
+      <p>This page is the live record — edits here are saved automatically. To also keep a copy in Google Sheets: download the CSV, then in Sheets go to <strong>File → Import → Upload</strong> and choose this file.</p>
+      <button class="export-btn" id="csvBtn">Download CSV for Google Sheets</button>
+    </div>
+  </section>
+
+  <footer>Amounts stored on this device/account only. GBP is a live conversion, not a fixed rate.</footer>
+</div>
+
+<div class="modal-overlay" id="pwModal" style="display:none;">
+  <div class="modal-box">
+    <div class="lock-icon">🔒</div>
+    <h3>Enter password</h3>
+    <p>This unlocks adding, editing, and removing weeks.</p>
+    <input type="password" id="pwInput" placeholder="Password" autocomplete="off">
+    <p class="modal-error" id="pwError"></p>
+    <div class="modal-btns">
+      <button class="cancel" id="pwCancel">Cancel</button>
+      <button class="confirm" id="pwConfirm">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'wage-ledger-entries-v1';
+const RATE_KEY = 'wage-ledger-rate-v1';
+const FALLBACK_RATE = 0.00049; // approx NGN->GBP, used only if the live rate can't be fetched
+const EDIT_PASSWORD = 'Pay';
+
+let entries = [];
+let gbpRate = null;
+let isUnlocked = false;
+
+const seed = [
+["2025-01-18",18000,0],["2025-01-25",18000,0],["2025-02-01",18000,0],
+["2025-02-08",18000,9000],["2025-02-15",18000,9000],["2025-02-22",18000,9000],
+["2025-03-01",18000,9000],["2025-03-08",18000,9000],["2025-03-15",18000,9000],
+["2025-03-22",18000,9000],["2025-03-29",18000,9000],["2025-04-05",18000,9000],
+["2025-04-12",18000,9000],["2025-04-19",18000,9000],["2025-04-26",18000,9000],
+["2025-05-03",18000,9000],["2025-05-10",18000,9000],["2025-05-17",18000,9000],
+["2025-05-24",18000,9000],["2025-05-31",18000,9000],["2025-06-07",18000,9000],
+["2025-06-14",18000,9000],["2025-06-21",18000,9000],["2025-06-28",18000,9000],
+["2025-07-05",18000,9000],["2025-07-12",18000,9000],["2025-07-19",18000,9000],
+["2025-07-26",18000,9000],["2025-08-02",18000,9000],["2025-08-09",18000,9000],
+["2025-08-16",18000,9000],["2025-08-23",18000,9000],["2025-08-30",18000,9000],
+["2025-09-06",18000,9000],["2025-09-13",18000,9000],["2025-09-20",18000,9000],
+["2025-09-27",18000,9000],["2025-10-04",18000,9000],["2025-10-11",18000,9000],
+["2025-10-18",18000,9000],["2025-10-25",18000,9000],["2025-11-01",18000,9000],
+["2025-11-08",18000,9000],["2025-11-15",18000,9000],["2025-11-22",18000,9000],
+["2025-11-29",18000,9000],["2025-12-06",18000,9000],["2025-12-13",18000,9000],
+["2025-12-20",18000,9000],["2025-12-27",18000,9000],["2026-01-03",18000,9000],
+["2026-01-10",18000,9000],["2026-01-17",18000,9000],["2026-01-24",18000,9000],
+["2026-01-31",18000,9000],["2026-02-07",18000,9000],["2026-02-14",18000,9000],
+["2026-02-21",18000,9000],["2026-02-28",18000,9000],["2026-03-07",18000,9000],
+["2026-03-14",18000,9000],["2026-03-21",18000,9000],["2026-03-28",18000,9000],
+["2026-04-04",18000,9000],["2026-04-11",18000,9000],["2026-04-18",18000,9000],
+["2026-04-25",18000,9000],["2026-05-02",18000,9000],["2026-05-09",18000,9000],
+["2026-05-16",18000,9000],["2026-05-23",18000,9000],["2026-05-30",18000,9000],
+["2026-06-06",18000,9000],["2026-06-13",18000,9000],["2026-06-20",18000,9000],
+["2026-06-27",18000,9000],["2026-07-04",18000,9000],["2026-07-11",18000,9000],
+["2026-07-18",18000,9000],["2026-07-25",18000,9000]
+].map(([date,pay,received],i)=>({id:'seed-'+i,date,pay,received}));
+
+function fmtNGN(n){return '₦'+Math.round(n).toLocaleString('en-NG');}
+function fmtGBP(n){return '£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+async function loadEntries(){
+  try{
+    const res = await window.storage.get(STORE_KEY, false);
+    entries = res ? JSON.parse(res.value) : seed;
+  }catch(e){
+    entries = seed;
+  }
+  if(!entries || entries.length===0) entries = seed;
+  render();
+}
+
+async function saveEntries(){
+  try{ await window.storage.set(STORE_KEY, JSON.stringify(entries), false); }
+  catch(e){ console.error('Save failed', e); }
+}
+
+async function loadRate(){
+  let cached = null;
+  try{
+    const res = await window.storage.get(RATE_KEY, false);
+    if(res) cached = JSON.parse(res.value);
+  }catch(e){}
+  const fresh = cached && (Date.now() - cached.ts < 12*60*60*1000);
+  if(fresh){
+    gbpRate = cached.rate;
+    updateRateUI(cached.ts);
+  } else {
+    await fetchRate(cached);
+  }
+}
+
+async function fetchRate(cachedFallback){
+  document.getElementById('rateAge').textContent = 'updating…';
+  try{
+    const res = await fetch('https://open.er-api.com/v6/latest/NGN');
+    const data = await res.json();
+    const rate = data && data.rates && data.rates.GBP;
+    if(!rate) throw new Error('no rate in response');
+    gbpRate = rate;
+    const ts = Date.now();
+    await window.storage.set(RATE_KEY, JSON.stringify({rate, ts}), false);
+    updateRateUI(ts);
+  }catch(e){
+    if(cachedFallback){
+      gbpRate = cachedFallback.rate;
+      updateRateUI(cachedFallback.ts, true);
+    } else {
+      gbpRate = FALLBACK_RATE;
+      updateRateUI(null, true);
+    }
+  }
+  render();
+}
+
+function updateRateUI(ts, isFallback){
+  document.getElementById('rateVal').textContent = '£'+gbpRate.toFixed(6);
+  const ageEl = document.getElementById('rateAge');
+  if(isFallback){
+    ageEl.textContent = 'estimate (offline)';
+  } else if(ts){
+    const mins = Math.round((Date.now()-ts)/60000);
+    ageEl.textContent = mins < 1 ? 'updated just now' : `updated ${mins}m ago`;
+  }
+}
+
+function computeTotals(){
+  let due=0, received=0, owed=0, noPay=0, underpaid=0;
+  entries.forEach(e=>{
+    const pay = Number(e.pay)||0;
+    const rec = Number(e.received)||0;
+    due += pay;
+    received += rec;
+    owed += Math.max(pay-rec,0);
+    if(pay>0 && rec===0) noPay++;
+    else if(rec>0 && rec<pay) underpaid++;
+  });
+  return {due,received,owed,noPay,underpaid};
+}
+
+function render(){
+  entries.sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const t = computeTotals();
+  const rate = gbpRate || FALLBACK_RATE;
+
+  document.getElementById('totalOwedNGN').textContent = fmtNGN(t.owed);
+  document.getElementById('totalOwedGBP').textContent = fmtGBP(t.owed*rate);
+  document.getElementById('totalReceivedNGN').textContent = fmtNGN(t.received);
+  document.getElementById('totalReceivedGBP').textContent = fmtGBP(t.received*rate);
+  document.getElementById('totalDueNGN').textContent = fmtNGN(t.due);
+  document.getElementById('totalDueGBP').textContent = fmtGBP(t.due*rate);
+  document.getElementById('weeksNoPay').textContent = t.noPay;
+  document.getElementById('weeksUnderpaid').textContent = t.underpaid;
+  document.getElementById('rowCount').textContent = `(${entries.length} weeks)`;
+
+  const body = document.getElementById('ledgerBody');
+  body.innerHTML = '<div class="ledger-row hd"><span>Week</span><span style="text-align:right;">Due</span><span style="text-align:right;">Owed</span><span></span></div>';
+
+  if(entries.length===0){
+    body.insertAdjacentHTML('beforeend','<div class="empty">No weeks yet. Add one above.</div>');
+    return;
+  }
+
+  entries.slice().reverse().forEach(e=>{
+    const pay = Number(e.pay)||0;
+    const rec = Number(e.received)||0;
+    const shortfall = Math.max(pay-rec,0);
+    const row = document.createElement('div');
+    row.className = 'ledger-row';
+    row.innerHTML = `
+      <span class="date">${e.date}</span>
+      <span class="num">${fmtNGN(pay)}</span>
+      <span class="num ${rec===0?'zero-pay':'owe'}">${shortfall>0?fmtNGN(shortfall):'—'}</span>
+      <button class="del-btn" data-id="${e.id}" title="Remove week" ${isUnlocked?'':'style="visibility:hidden;"'}>✕</button>
+    `;
+    body.appendChild(row);
+  });
+
+  if(isUnlocked){
+    body.querySelectorAll('.del-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        entries = entries.filter(e=>e.id !== btn.dataset.id);
+        await saveEntries();
+        render();
+      });
+    });
+  }
+}
+
+function previewShortfall(){
+  const pay = Number(document.getElementById('inPay').value)||0;
+  const rec = Number(document.getElementById('inReceived').value)||0;
+  const shortfall = Math.max(pay-rec,0);
+  document.getElementById('shortfallPreview').textContent =
+    pay ? `Shortfall for this week: ${fmtNGN(shortfall)}` : 'Shortfall will show here';
+}
+
+document.getElementById('inPay').addEventListener('input', previewShortfall);
+document.getElementById('inReceived').addEventListener('input', previewShortfall);
+
+document.getElementById('addBtn').addEventListener('click', async ()=>{
+  if(!isUnlocked) return;
+  const date = document.getElementById('inDate').value;
+  const pay = Number(document.getElementById('inPay').value);
+  const received = Number(document.getElementById('inReceived').value)||0;
+  if(!date || !pay){
+    alert('Enter at least a date and the salary due.');
+    return;
+  }
+  entries.push({id:'e'+Date.now(), date, pay, received});
+  await saveEntries();
+  document.getElementById('inDate').value='';
+  document.getElementById('inPay').value='';
+  document.getElementById('inReceived').value='';
+  previewShortfall();
+  render();
+});
+
+document.getElementById('refreshRateBtn').addEventListener('click', ()=> fetchRate(null));
+
+function showPwModal(){
+  document.getElementById('pwModal').style.display = 'flex';
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwInput').focus();
+}
+function hidePwModal(){
+  document.getElementById('pwModal').style.display = 'none';
+}
+function unlockEditing(){
+  isUnlocked = true;
+  document.getElementById('lockCard').style.display = 'none';
+  document.getElementById('addCard').style.display = 'block';
+  render();
+}
+function lockEditing(){
+  isUnlocked = false;
+  document.getElementById('lockCard').style.display = 'block';
+  document.getElementById('addCard').style.display = 'none';
+  render();
+}
+
+document.getElementById('unlockBtn').addEventListener('click', showPwModal);
+document.getElementById('pwCancel').addEventListener('click', hidePwModal);
+document.getElementById('lockAgainBtn').addEventListener('click', lockEditing);
+
+document.getElementById('pwConfirm').addEventListener('click', ()=>{
+  const val = document.getElementById('pwInput').value;
+  if(val === EDIT_PASSWORD){
+    hidePwModal();
+    unlockEditing();
+  } else {
+    document.getElementById('pwError').textContent = 'Wrong password. Try again.';
+  }
+});
+document.getElementById('pwInput').addEventListener('keydown', (ev)=>{
+  if(ev.key === 'Enter') document.getElementById('pwConfirm').click();
+});
+
+document.getElementById('csvBtn').addEventListener('click', ()=>{
+  const rate = gbpRate || FALLBACK_RATE;
+  let csv = 'Week,Salary Due (NGN),Salary Received (NGN),Shortfall (NGN),Shortfall (GBP)\n';
+  entries.slice().sort((a,b)=> a.date<b.date?-1:1).forEach(e=>{
+    const pay=Number(e.pay)||0, rec=Number(e.received)||0;
+    const shortfall = Math.max(pay-rec,0);
+    csv += `${e.date},${pay},${rec},${shortfall},${(shortfall*rate).toFixed(2)}\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'wage_ledger.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+(async function init(){
+  await loadEntries();
+  await loadRate();
+  render();
+})();
+</script>
+
+</body>
+</html>
